@@ -1,0 +1,819 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Smart Grocery Shopping List</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green-900:#0f3d27; --green-700:#1f7a4d; --green-600:#259461; --green-50:#eef6f0;
+    --bg:#f3f6f1; --surface:#ffffff; --surface-2:#fbfbf9; --border:#e2e7dd; --border-soft:#edf1e9;
+    --text:#161d16; --text-muted:#5d6a5b; --text-faint:#8a948785;
+    --red:#c0392b; --red-bg:#fdecea; --amber:#b8860b;
+    --shadow-sm:0 1px 2px rgba(20,30,20,.05); --shadow-md:0 8px 24px -8px rgba(20,60,30,.18);
+    --radius:14px; --radius-sm:9px;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:#0e1410; --surface:#161d17; --surface-2:#131812; --border:#2a342a; --border-soft:#232c22;
+      --text:#eaf1e8; --text-muted:#9bab97; --text-faint:#5c6a59;
+      --green-50:#15241a; --red-bg:#311815; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg:#0e1410; --surface:#161d17; --surface-2:#131812; --border:#2a342a; --border-soft:#232c22;
+    --text:#eaf1e8; --text-muted:#9bab97; --text-faint:#5c6a59;
+    --green-50:#15241a; --red-bg:#311815; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; font-family: 'Inter', system-ui, "Segoe UI", sans-serif; background: var(--bg); color: var(--text);
+    padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+  body::before { content:""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--green-900); }
+  h1,h2,h3 { font-family: 'Fraunces', Georgia, serif; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 6px; }
+  h2 { font-size: 1.6rem; }
+  header {
+    position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+    display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 14px 20px;
+    background: linear-gradient(135deg, var(--green-900), var(--green-700)); color: #fff;
+    box-shadow: var(--shadow-md);
+  }
+  header strong { flex: 1; font-family: 'Fraunces', serif; font-weight: 600; font-size: 1.25rem; letter-spacing: -0.01em; }
+  .brand { display: flex; align-items: center; gap: 10px; flex: 1; }
+  .logo-mark { display: flex; width: 36px; height: 36px; align-items: center; justify-content: center; background: rgba(255,255,255,.14); border-radius: 10px; flex-shrink: 0; }
+  .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+  .brand-text strong { font-family: 'Fraunces', serif; font-weight: 600; font-size: 1.22rem; letter-spacing: -0.01em; color: #fff; }
+  .brand-text small { font-size: .74rem; color: #cdeedb; font-weight: 500; letter-spacing: .01em; }
+  .theme-toggle { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); color: #fff; width: 38px; height: 38px; padding: 0; border-radius: 10px; font-size: 1.1rem; line-height: 1; flex-shrink: 0; }
+  .theme-toggle:hover { background: rgba(255,255,255,.24); }
+  .delta { font-size: .78rem; font-weight: 700; padding: 1px 6px; border-radius: 999px; }
+  .delta-up { color: var(--red); background: var(--red-bg); }
+  .delta-down { color: var(--green-700); background: var(--green-50); }
+  .empty-state { text-align: center; padding: 34px 20px; }
+  .empty-icon { font-size: 2.2rem; margin-bottom: 6px; }
+  .empty-state h3 { margin-bottom: 4px; }
+  .empty-state button { margin-top: 10px; }
+  .budget-warn { border-left: 4px solid var(--amber); }
+  .budget-warn b { color: var(--amber); }
+  .avatar { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 8px; color: #fff; font-weight: 700; font-size: .78rem; margin-right: 7px; vertical-align: middle; flex-shrink: 0; }
+  .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(10px); background: var(--green-900); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: .88rem; font-weight: 500; box-shadow: var(--shadow-md); opacity: 0; transition: opacity .25s, transform .25s; z-index: 50; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .auth-wrap { display: none; min-height: 100%; align-items: center; justify-content: center; padding: 24px 18px; background: linear-gradient(160deg, var(--green-900), var(--bg) 55%); }
+  .auth-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-md); padding: 28px 26px; width: 100%; max-width: 360px; text-align: center; }
+  .auth-card .logo-mark { margin: 0 auto 10px; background: var(--green-50); }
+  .auth-card h2 { margin-bottom: 2px; }
+  .auth-card p.muted { margin-top: 0; margin-bottom: 18px; font-size: .88rem; }
+  .auth-card input { width: 100%; margin-bottom: 10px; text-align: center; letter-spacing: .04em; }
+  .auth-card button[type=submit], .auth-card button.primary { width: 100%; margin-top: 4px; }
+  .auth-error { color: var(--red); font-size: .85rem; margin: 6px 0 0; min-height: 1.1em; }
+  .auth-reset { background: none; border: none; color: var(--text-muted); font-size: .8rem; text-decoration: underline; margin-top: 14px; padding: 4px; cursor: pointer; display: block; margin-left: auto; margin-right: auto; }
+  #siteWrap { display: none; }
+  .auth-card-wide { max-width: 420px; }
+  .profile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 10px; margin-top: 6px; }
+  .profile-btn { display: flex; flex-direction: column; align-items: center; gap: 6px; background: var(--surface-2); border: 1px solid var(--border); padding: 14px 8px; font-size: .82rem; font-weight: 500; color: var(--text); }
+  .profile-btn:hover { border-color: var(--green-600); }
+  .profile-btn .avatar { border-radius: 50%; }
+  nav { display: flex; flex-wrap: wrap; gap: 4px; background: rgba(255,255,255,.12); padding: 4px; border-radius: 999px; }
+  nav button {
+    background: transparent; border: 0; color: #eafff0; padding: 7px 16px; border-radius: 999px;
+    font-weight: 500; font-size: .92rem; transition: background .15s, color .15s;
+  }
+  nav button:hover { background: rgba(255,255,255,.15); }
+  nav button.active { background: #fff; color: var(--green-700); font-weight: 600; }
+  main { max-width: 960px; margin: 0 auto; padding: 22px 18px 60px; }
+  input, select, button {
+    font: inherit; padding: 9px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+    background: var(--surface); color: var(--text);
+  }
+  input:focus, select:focus { outline: 2px solid var(--green-600); outline-offset: 1px; }
+  button { background: var(--green-700); border-color: var(--green-700); color: #fff; cursor: pointer; font-weight: 600; transition: filter .15s, transform .1s; }
+  button:hover { filter: brightness(1.08); }
+  button:active { transform: translateY(1px); }
+  button.plain { background: var(--surface); color: var(--green-700); border-color: var(--border); }
+  button.danger { background: var(--surface); border-color: var(--red); color: var(--red); }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px; margin: 16px 0; overflow-x: auto; box-shadow: var(--shadow-sm);
+  }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .row > input, .row > select { flex: 1 1 150px; min-width: 0; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; padding: 9px 6px; border-bottom: 2px solid var(--border-soft); color: var(--text-muted); font-size: .82rem; text-transform: uppercase; letter-spacing: .04em; }
+  td { text-align: left; padding: 11px 6px; border-bottom: 1px solid var(--border-soft); }
+  td input[type=number] { width: 85px; }
+  .done .name { text-decoration: line-through; color: var(--text-faint); }
+  .big { font-size: 1.7rem; font-weight: 800; display: block; font-family: 'Fraunces', serif; margin-top: 2px; }
+  .muted { color: var(--text-muted); }
+  .red { color: var(--red); }
+  .bar { height: 10px; background: var(--border-soft); border-radius: 5px; overflow: hidden; margin: 8px 0; }
+  .bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--green-600), var(--green-700)); }
+  .bar span.over { background: var(--red); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+  .stats .card { margin: 0; border-top: 3px solid var(--green-600); }
+  footer { text-align: center; padding: 26px; color: var(--text-muted); font-size: .88rem; }
+  ::-webkit-scrollbar { height: 8px; width: 8px; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 8px; }
+  @media (max-width: 640px) {
+    header { padding: 10px 14px; gap: 10px; }
+    .brand-text strong { font-size: 1.05rem; }
+    .brand-text small { font-size: .68rem; }
+    nav { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; -ms-overflow-style: none; scrollbar-width: none; }
+    nav::-webkit-scrollbar { display: none; }
+    nav button { padding: 7px 13px; font-size: .85rem; flex-shrink: 0; }
+    main { padding: 16px 12px 50px; }
+    h2 { font-size: 1.35rem; }
+    .card { padding: 14px; border-radius: 11px; }
+    .row { flex-direction: column; align-items: stretch; }
+    .row > input, .row > select, .row > button { flex: 1 1 auto; width: 100%; }
+    button { padding: 11px 14px; min-height: 42px; }
+    .big { font-size: 1.4rem; }
+    table, thead, tbody, th, td, tr { display: block; }
+    thead tr { position: absolute; left: -9999px; }
+    tbody tr { border-bottom: 1px solid var(--border); padding: 10px 0; }
+    tbody tr:last-child { border-bottom: 0; }
+    td { border-bottom: 0; padding: 5px 0; display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+    td::before { content: attr(data-label); color: var(--text-muted); font-size: .78rem; font-weight: 600; flex-shrink: 0; }
+    td:first-child::before, td:last-child::before { content: ''; }
+  }
+  @media print {
+    header, footer, form, button, .no-print { display: none !important; }
+    body { background: #fff; color:#000; }
+    .card { border: 0; padding: 0; box-shadow:none; }
+    td input[type=number] { border: 0; padding: 0; }
+  }
+</style>
+</head>
+<body>
+<div id="authScreen" class="auth-wrap"></div>
+<div id="siteWrap">
+<header>
+  <div class="brand">
+    <span class="logo-mark" aria-hidden="true">
+      <svg viewBox="0 0 48 48" width="30" height="30" fill="none">
+        <path d="M24 4c3 3 3.5 6 2.5 9" stroke="#8fe3ae" stroke-width="3" stroke-linecap="round"/>
+        <path d="M10 18h28l-3 22a3 3 0 0 1-3 2.5H16a3 3 0 0 1-3-2.5L10 18Z" fill="#ffffff"/>
+        <path d="M10 18h28l-1 6H11l-1-6Z" fill="#cdeedb"/>
+        <circle cx="20" cy="18" r="2.4" fill="#1f7a4d"/>
+        <circle cx="28" cy="18" r="2.4" fill="#1f7a4d"/>
+      </svg>
+    </span>
+    <span class="brand-text">
+      <strong>Smart Grocery</strong>
+      <small id="brandSub">Plan first, shop smart</small>
+    </span>
+  </div>
+  <nav id="nav">
+    <button data-page="home">Home</button>
+    <button data-page="lists">Lists</button>
+    <button data-page="items">Items</button>
+    <button data-page="reports">Reports</button>
+    <button data-page="about">About</button>
+  </nav>
+  <button id="logoutBtn" class="theme-toggle" data-act="logout" aria-label="Switch account or log out" title="Switch account / log out">⏻</button>
+  <button id="themeToggle" class="theme-toggle" data-act="toggleTheme" aria-label="Toggle dark mode" title="Toggle dark mode">◑</button>
+</header>
+<main id="app"></main>
+<footer>Smart Grocery Shopping List · Plan first, shop smart</footer>
+</div>
+
+<script>
+const CATEGORIES = ['Vegetables', 'Fruits', 'Dairy', 'Grains & Pulses', 'Spices', 'Oils', 'Snacks', 'Beverages', 'Household', 'Other'];
+const CATEGORY_ICONS = { 'Vegetables': '🥦', 'Fruits': '🍎', 'Dairy': '🥛', 'Grains & Pulses': '🌾', 'Spices': '🌶️', 'Oils': '🫙', 'Snacks': '🍪', 'Beverages': '☕', 'Household': '🧺', 'Other': '🏷️' };
+const catIcon = c => CATEGORY_ICONS[c] || '🏷️';
+function priceDelta(item) {
+  if (item.oldPrice === null || item.oldPrice === item.price) return '';
+  const pct = round(((item.price - item.oldPrice) / item.oldPrice) * 100);
+  const up = pct > 0;
+  return `<span class="delta ${up ? 'delta-up' : 'delta-down'}">${up ? '▲' : '▼'}${Math.abs(pct)}%</span>`;
+}
+function emptyState(icon, title, desc, actionHtml) {
+  return `<div class="card empty-state"><div class="empty-icon">${icon}</div><h3>${title}</h3><p class="muted">${desc}</p>${actionHtml || ''}</div>`;
+}
+const AVATAR_COLORS = { 'Vegetables': '#2f9e52', 'Fruits': '#e0572b', 'Dairy': '#3b82c4', 'Grains & Pulses': '#b8860b', 'Spices': '#c0392b', 'Oils': '#8a6d3b', 'Snacks': '#9b59b6', 'Beverages': '#795548', 'Household': '#546e7a', 'Other': '#607d6b' };
+function avatar(name, category) {
+  const letter = (name.trim()[0] || '?').toUpperCase();
+  const color = AVATAR_COLORS[category] || '#607d6b';
+  return `<span class="avatar" style="background:${color}">${esc(letter)}</span>`;
+}
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.classList.add('show'), 10);
+  setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, 2200);
+}
+const UNITS = ['kg', 'g', 'l', 'ml', 'pcs', 'packet', 'dozen'];
+const KEY = 'smartGrocery';
+const THEME_KEY = 'smartGroceryTheme';
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  const btn = document.getElementById('themeToggle');
+  if (btn) btn.textContent = theme === 'dark' ? '☀' : '◑';
+}
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  const next = current === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  try { localStorage.setItem(THEME_KEY, next); } catch (err) {}
+}
+(function initTheme() {
+  let saved = null;
+  try { saved = localStorage.getItem(THEME_KEY); } catch (err) {}
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  applyTheme(saved || (prefersDark ? 'dark' : 'light'));
+})();
+
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const round = n => Math.round((n + Number.EPSILON) * 100) / 100;
+const rupees = n => '₹' + round(n).toLocaleString('en-IN', { minimumFractionDigits: 2 });
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const options = (arr, selected) => arr.map(v => `<option ${v === selected ? 'selected' : ''}>${v}</option>`).join('');
+
+function sampleData() {
+  const items = [
+    ['Ponni Rice', 'Grains & Pulses', 'kg', 62], ['Toor Dal', 'Grains & Pulses', 'kg', 165],
+    ['Moong Dal', 'Grains & Pulses', 'kg', 135], ['Atta (Wheat Flour)', 'Grains & Pulses', 'kg', 48],
+    ['Tomato', 'Vegetables', 'kg', 40], ['Onion', 'Vegetables', 'kg', 35],
+    ['Potato', 'Vegetables', 'kg', 28], ['Carrot', 'Vegetables', 'kg', 45],
+    ['Spinach', 'Vegetables', 'packet', 20], ['Banana', 'Fruits', 'dozen', 60],
+    ['Apple', 'Fruits', 'kg', 180], ['Orange', 'Fruits', 'kg', 90],
+    ['Milk', 'Dairy', 'l', 56], ['Curd', 'Dairy', 'packet', 30],
+    ['Paneer', 'Dairy', 'g', 90], ['Butter', 'Dairy', 'g', 55],
+    ['Turmeric Powder', 'Spices', 'packet', 35], ['Red Chilli Powder', 'Spices', 'packet', 45],
+    ['Garam Masala', 'Spices', 'packet', 60], ['Sunflower Oil', 'Oils', 'l', 145],
+    ['Mustard Oil', 'Oils', 'l', 160], ['Mixture Namkeen', 'Snacks', 'packet', 50],
+    ['Biscuits', 'Snacks', 'packet', 30], ['Tea Powder', 'Beverages', 'packet', 140],
+    ['Coffee Powder', 'Beverages', 'packet', 180], ['Dish Wash Liquid', 'Household', 'ml', 99],
+    ['Detergent Powder', 'Household', 'kg', 120], ['Matchbox', 'Household', 'pcs', 2]
+  ].map(([name, category, unit, price]) => ({ id: uid(), name, category, unit, price, oldPrice: null }));
+
+  const entry = (name, quantity) => { const item = items.find(i => i.name === name); return { ...item, id: uid(), itemId: item.id, quantity, boughtOn: null }; };
+  return { items, lists: [{ id: uid(), title: 'This week', budget: 800, entries: [entry('Tomato', 2), entry('Onion', 2), entry('Milk', 4), entry('Banana', 1)] }] };
+}
+
+let data = sampleData();
+
+let page = 'home';
+let openId = null;      // list being viewed
+let editId = null;      // item being edited
+
+function save() {
+  if (!currentAccountId) return;
+  try { localStorage.setItem(dataKeyFor(currentAccountId), JSON.stringify(data)); }
+  catch (e) { alert('This browser is not allowing data to be saved.'); }
+}
+
+const total = entries => round(entries.reduce((sum, e) => sum + round(e.quantity * e.price), 0));
+
+function budgetBar(list) {
+  if (!list.budget) return '<p class="muted">No budget set</p>';
+  const bill = total(list.entries);
+  const over = bill > list.budget;
+  return `<div class="bar"><span class="${over ? 'over' : ''}" style="width:${Math.min(bill / list.budget * 100, 100)}%"></span></div>
+    <p class="${over ? 'red' : 'muted'}">${over ? rupees(bill - list.budget) + ' over' : rupees(list.budget - bill) + ' left of'} ${over ? 'your budget' : rupees(list.budget)}</p>`;
+}
+
+function homePage() {
+  const entries = data.lists.flatMap(l => l.entries);
+  const pending = total(entries.filter(e => !e.boughtOn));
+  const month = new Date().toLocaleDateString('en-CA').slice(0, 7);
+  const spent = total(entries.filter(e => e.boughtOn?.startsWith(month)));
+  const over = data.lists.filter(l => l.budget && total(l.entries) > l.budget);
+  const nearing = data.lists.filter(l => l.budget && total(l.entries) <= l.budget && total(l.entries) >= l.budget * 0.8);
+  const stat = (label, value) => `<div class="card">${label}<span class="big">${value}</span></div>`;
+
+  return `<h2>Welcome</h2>
+    <p class="muted">Plan your list and know the bill before you shop.</p>
+    <div class="card">
+      <input id="homeSearch" placeholder="Search items or lists…" autocomplete="off">
+      <div id="homeSearchResults"></div>
+    </div>
+    <div class="stats">
+      ${stat('Shopping lists', data.lists.length)}
+      ${stat('Items in catalog', data.items.length)}
+      ${stat('Still to buy', rupees(pending))}
+      ${stat('Spent this month', rupees(spent))}
+    </div>
+    ${over.length ? `<div class="card red"><b>⚠ Over budget:</b> ${over.map(l => esc(l.title)).join(', ')}</div>` : ''}
+    ${nearing.length ? `<div class="card budget-warn"><b>⚡ Nearing budget (80%+):</b> ${nearing.map(l => esc(l.title)).join(', ')}</div>` : ''}
+    <div class="card"><h3>Recent lists</h3>
+      ${data.lists.slice(0, 3).map(l => `<p><button class="plain" data-act="open" data-id="${l.id}">Open</button>
+        ${esc(l.title)} · <b>${rupees(total(l.entries))}</b></p>`).join('') || emptyState('🛍️', 'No lists yet', 'Create your first shopping list to get started.', '<button data-act="gotoLists">Create a list</button>')}
+    </div>`;
+}
+
+function listsPage() {
+  return `<h2>Shopping lists</h2>
+    <form class="card row" data-form="list">
+      <input name="title" placeholder="List name" maxlength="60" required>
+      <input name="budget" type="number" min="0" step="any" placeholder="Budget ₹ (optional)">
+      <button>Create list</button>
+    </form>
+    ${data.lists.map(l => `<div class="card">
+      <h3>${esc(l.title)}</h3>
+      <span class="muted">${l.entries.length} items</span>
+      <span class="big">${rupees(total(l.entries))}</span>
+      ${budgetBar(l)}
+      <button data-act="open" data-id="${l.id}">Open</button>
+      <button class="plain" data-act="copy" data-id="${l.id}">Copy</button>
+      <button class="danger" data-act="deleteList" data-id="${l.id}">Delete</button>
+    </div>`).join('') || emptyState('📋', 'No shopping lists yet', 'Add a list above to start planning your next shop.')}`;
+}
+
+function detailPage(list) {
+  const bought = total(list.entries.filter(e => e.boughtOn));
+  return `<button class="plain" data-act="back">← All lists</button>
+    <button data-act="print">Print bill</button>
+    <h2>${esc(list.title)}</h2>
+    <div class="card">
+      <div class="row">
+        <div>Estimated bill<span class="big">${rupees(total(list.entries))}</span></div>
+        <div style="margin-left:30px">Bought<span class="big">${rupees(bought)}</span></div>
+        <div style="margin-left:30px">Still to buy<span class="big">${rupees(total(list.entries) - bought)}</span></div>
+      </div>
+      ${budgetBar(list)}
+    </div>
+    <form class="card row" data-form="entry">
+      <select name="itemId" required>
+        <option value="">Choose item…</option>
+        ${data.items.map(i => `<option value="${i.id}">${esc(i.name)} (${rupees(i.price)}/${i.unit})</option>`).join('')}
+      </select>
+      <input name="quantity" type="number" min="0.01" step="any" value="1" required aria-label="Quantity">
+      <button>Add to list</button>
+    </form>
+    <div class="card"><table>
+      <tr><th>Bought</th><th>Item</th><th>Quantity</th><th>Price ₹</th><th>Amount</th><th></th></tr>
+      ${list.entries.map(e => `<tr class="${e.boughtOn ? 'done' : ''}">
+        <td data-label="Bought"><input type="checkbox" data-edit="bought" data-id="${e.id}" ${e.boughtOn ? 'checked' : ''}></td>
+        <td class="name" data-label="Item">${avatar(e.name, e.category)}${esc(e.name)}<br><small class="muted">${catIcon(e.category)} ${e.category}</small></td>
+        <td data-label="Quantity"><input type="number" min="0.01" step="any" value="${e.quantity}" data-edit="quantity" data-id="${e.id}"> ${e.unit}</td>
+        <td data-label="Price ₹"><input type="number" min="0" step="any" value="${e.price}" data-edit="price" data-id="${e.id}"></td>
+        <td data-label="Amount">${rupees(e.quantity * e.price)}</td>
+        <td><button class="danger" data-act="removeEntry" data-id="${e.id}">Remove</button></td>
+      </tr>`).join('')}
+    </table></div>`;
+}
+
+function itemsPage() {
+  const item = data.items.find(i => i.id === editId) || { name: '', category: 'Vegetables', unit: 'kg', price: '' };
+  return `<h2>Item catalog</h2>
+    <form class="card row" data-form="item">
+      <input name="name" placeholder="Item name" value="${esc(item.name)}" maxlength="60" required>
+      <select name="category">${options(CATEGORIES, item.category)}</select>
+      <select name="unit">${options(UNITS, item.unit)}</select>
+      <input name="price" type="number" min="0" step="any" placeholder="Price ₹" value="${item.price}" required>
+      <button>${editId ? 'Save' : 'Add item'}</button>
+    </form>
+    <div class="row">
+      <input id="search" placeholder="Search items…">
+      <select id="filter"><option value="">All categories</option>${options(CATEGORIES)}</select>
+    </div>
+    <div class="card"><table>
+      <tr><th>Item</th><th>Category</th><th>Price</th><th>Old price</th><th></th></tr>
+      ${data.items.map(i => `<tr data-name="${esc(i.name.toLowerCase())}" data-category="${i.category}">
+        <td data-label="Item">${avatar(i.name, i.category)}${esc(i.name)}</td><td data-label="Category">${catIcon(i.category)} ${i.category}</td><td data-label="Price">${rupees(i.price)} / ${i.unit} ${priceDelta(i)}</td>
+        <td data-label="Old price">${i.oldPrice === null ? '—' : rupees(i.oldPrice)}</td>
+        <td><button class="plain" data-act="quickAdd" data-id="${i.id}">+ Add</button>
+            <button class="plain" data-act="editItem" data-id="${i.id}">Edit</button>
+            <button class="danger" data-act="deleteItem" data-id="${i.id}">Delete</button></td>
+      </tr>`).join('')}
+    </table></div>`;
+}
+
+function bars(title, totals) {
+  const rows = Object.entries(totals);
+  const max = Math.max(...rows.map(r => r[1]), 1);
+  return `<div class="card"><h3>${title}</h3>${rows.map(([label, value]) =>
+    `<div>${esc(label)} <b style="float:right">${rupees(value)}</b><div class="bar"><span style="width:${value / max * 100}%"></span></div></div>`).join('')}</div>`;
+}
+
+function reportsPage() {
+  const bought = data.lists.flatMap(l => l.entries).filter(e => e.boughtOn);
+  if (!bought.length) return '<h2>Reports</h2>' + emptyState('📊', 'No spending yet', 'Tick items as bought in your lists to see spending reports here.');
+
+  const sumBy = key => bought.reduce((acc, e) => {
+    acc[key(e)] = round((acc[key(e)] || 0) + e.quantity * e.price);
+    return acc;
+  }, {});
+
+  const catTotals = sumBy(e => e.category);
+  const iconifiedCatTotals = Object.fromEntries(Object.entries(catTotals).map(([k, v]) => [`${catIcon(k)} ${k}`, v]));
+
+  return '<h2>Spending reports</h2>'
+    + bars('By category', iconifiedCatTotals)
+    + bars('By month', sumBy(e => e.boughtOn.slice(0, 7)))
+    + bars('By item', sumBy(e => e.name));
+}
+
+function aboutPage() {
+  const me = getAccounts().find(a => a.id === currentAccountId);
+  return `<h2>About this project</h2>
+    <div class="card"><h3>Profile settings</h3>
+      <p class="muted">Signed in as <b>${esc(me?.name || '')}</b></p>
+      <form class="row" data-form="renameProfile">
+        <input name="newName" placeholder="New name" maxlength="30" value="${esc(me?.name || '')}" required>
+        <button type="submit">Save name</button>
+      </form>
+      <form class="row" data-form="changePin" style="margin-top:12px">
+        <input name="currentPin" type="password" inputmode="numeric" pattern="[0-9]*" placeholder="Current PIN" minlength="4" maxlength="6" required>
+        <input name="newPin" type="password" inputmode="numeric" pattern="[0-9]*" placeholder="New PIN (4–6 digits)" minlength="4" maxlength="6" required>
+        <input name="newPin2" type="password" inputmode="numeric" pattern="[0-9]*" placeholder="Confirm new PIN" minlength="4" maxlength="6" required>
+        <button type="submit">Change PIN</button>
+      </form>
+      <p style="margin-top:14px"><button class="danger" data-act="deleteSelf">Delete my profile</button></p>
+    </div>
+    <div class="card"><h3>Aim</h3><p>Manage grocery items, quantities and prices, and know the estimated bill before shopping.</p></div>
+    <div class="card"><h3>Features</h3><ul>
+      <li>Item catalog with category, unit and price</li><li>Multiple shopping lists with budget</li>
+      <li>Estimated, bought and pending amounts</li><li>Copy a list with latest prices</li>
+      <li>Reports by category, month and item</li><li>Home dashboard, bill printing, backup and restore</li></ul></div>
+    <div class="card"><h3>Data design</h3><table>
+      <tr><th>Record</th><th>Fields</th></tr>
+      <tr><td>Item</td><td>id, name, category, unit, price, oldPrice</td></tr>
+      <tr><td>List</td><td>id, title, budget, entries</td></tr>
+      <tr><td>Entry</td><td>id, itemId, name, category, unit, price, quantity, boughtOn</td></tr></table></div>
+    <div class="card"><h3>Technology</h3><p>HTML, CSS and JavaScript. Data is saved in this browser (localStorage).</p>
+      </div>
+    <div class="card"><h3>Backup</h3>
+      <p>Download your data, or load it on another computer.</p>
+      <button data-act="backup">Download backup</button>
+      <label> Restore: <input type="file" id="restore" accept=".json"></label>
+      <p><button class="danger" data-act="reset">Reset to sample data</button></p></div>`;
+}
+
+function render() {
+  const list = data.lists.find(l => l.id === openId);
+  const pages = { home: homePage, lists: () => list ? detailPage(list) : listsPage(), items: itemsPage, reports: reportsPage, about: aboutPage };
+  document.getElementById('app').innerHTML = pages[page]();
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+}
+
+document.getElementById('nav').addEventListener('click', e => {
+  if (!e.target.dataset.page) return;
+  page = e.target.dataset.page;
+  openId = editId = null;
+  render();
+});
+
+document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+
+const app = document.getElementById('app');
+
+app.addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = Object.fromEntries(new FormData(e.target));
+  const type = e.target.dataset.form;
+
+  if (type === 'list') {
+    if (!f.title.trim()) return;
+    data.lists.unshift({ id: uid(), title: f.title.trim(), budget: Number(f.budget) || 0, entries: [] });
+  }
+
+  if (type === 'entry') {
+    const list = data.lists.find(l => l.id === openId);
+    const item = data.items.find(i => i.id === f.itemId);
+    const existing = list.entries.find(x => x.itemId === item.id && !x.boughtOn);
+    if (existing) existing.quantity = round(existing.quantity + Number(f.quantity));
+    else list.entries.push({ ...item, id: uid(), itemId: item.id, quantity: Number(f.quantity), boughtOn: null });
+  }
+
+  if (type === 'item') {
+    const name = f.name.trim();
+    if (!name) return;
+    if (data.items.some(i => i.id !== editId && i.name.toLowerCase() === name.toLowerCase())) return alert('That item already exists');
+    const values = { name, category: f.category, unit: f.unit, price: Number(f.price) };
+    const item = data.items.find(i => i.id === editId);
+    if (item) {
+      if (item.price !== values.price) item.oldPrice = item.price;
+      Object.assign(item, values);
+    } else {
+      data.items.push({ id: uid(), ...values, oldPrice: null });
+    }
+    editId = null;
+  }
+
+  if (type === 'renameProfile') {
+    const newName = (f.newName || '').trim();
+    if (!newName) return;
+    const accounts = getAccounts();
+    if (accounts.some(a => a.id !== currentAccountId && a.name.toLowerCase() === newName.toLowerCase())) { alert('That name is already taken on this device.'); return; }
+    const acc = accounts.find(a => a.id === currentAccountId);
+    if (acc) { acc.name = newName; setAccounts(accounts); }
+    const sub = document.getElementById('brandSub');
+    if (sub) sub.textContent = `Hi, ${newName}`;
+    showToast('Profile name updated');
+  }
+
+  if (type === 'changePin') {
+    const accounts = getAccounts();
+    const acc = accounts.find(a => a.id === currentAccountId);
+    const curHash = await sha256Hex(f.currentPin || '');
+    if (!acc || curHash !== acc.hash) { alert('Current PIN is incorrect.'); return; }
+    if (!/^\d{4,6}$/.test(f.newPin || '')) { alert('New PIN must be 4–6 digits.'); return; }
+    if (f.newPin !== f.newPin2) { alert('New PINs do not match.'); return; }
+    acc.hash = await sha256Hex(f.newPin);
+    setAccounts(accounts);
+    e.target.reset();
+    showToast('PIN updated');
+  }
+
+  save();
+  render();
+});
+
+app.addEventListener('click', e => {
+  const { act, id } = e.target.dataset;
+  if (!act) return;
+  const list = data.lists.find(l => l.id === (id || openId));
+
+  if (act === 'print') return window.print();
+  if (act === 'backup') return downloadBackup();
+  if (act === 'open') { openId = id; page = 'lists'; }
+  if (act === 'back') openId = null;
+  if (act === 'editItem') editId = id;
+  if (act === 'gotoItem') { page = 'items'; editId = id; }
+  if (act === 'gotoLists') page = 'lists';
+  if (act === 'copy') {
+    const entries = list.entries.map(x => ({
+      ...x, id: uid(), boughtOn: null,
+      price: data.items.find(i => i.id === x.itemId)?.price ?? x.price
+    }));
+    data.lists.unshift({ ...list, id: uid(), title: list.title.replace(/(\s*\(copy\))+$/i, '') + ' (copy)', entries });
+  }
+  if (act === 'deleteList' && confirm('Delete this list?')) data.lists = data.lists.filter(l => l.id !== id);
+  if (act === 'removeEntry') {
+    const current = data.lists.find(l => l.id === openId);
+    current.entries = current.entries.filter(x => x.id !== id);
+  }
+  if (act === 'deleteItem' && confirm('Delete this item?')) data.items = data.items.filter(i => i.id !== id);
+  if (act === 'reset' && confirm('Erase all your data and load samples?')) data = sampleData();
+  if (act === 'quickAdd') {
+    const item = data.items.find(i => i.id === id);
+    let target = data.lists[0];
+    if (!target) { target = { id: uid(), title: 'Quick picks', budget: null, entries: [] }; data.lists.unshift(target); }
+    target.entries.push({ ...item, id: uid(), itemId: item.id, quantity: 1, boughtOn: null });
+    showToast(`Added "${item.name}" to "${target.title}"`);
+  }
+  if (act === 'deleteSelf' && confirm('Delete your profile and all its data from this device? This cannot be undone.')) {
+    setAccounts(getAccounts().filter(a => a.id !== currentAccountId));
+    try { localStorage.removeItem(dataKeyFor(currentAccountId)); } catch (err) {}
+    currentAccountId = null;
+    showAuth();
+    return;
+  }
+
+  save();
+  render();
+});
+
+function downloadBackup() {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
+  link.download = 'grocery-backup.json';
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+// A backup file can be edited by anyone, so rebuild every field instead of trusting it
+function cleanData(raw) {
+  const id = v => /^[a-z0-9]+$/.test(v) ? v : uid();
+  const num = v => Number(v) >= 0 ? Number(v) : 0;
+  const common = x => ({
+    id: id(x.id), name: String(x.name),
+    category: CATEGORIES.includes(x.category) ? x.category : 'Other',
+    unit: UNITS.includes(x.unit) ? x.unit : 'pcs',
+    price: num(x.price)
+  });
+  return {
+    items: raw.items.map(i => ({ ...common(i), oldPrice: i.oldPrice === null ? null : num(i.oldPrice) })),
+    lists: raw.lists.map(l => ({
+      id: id(l.id), title: String(l.title), budget: num(l.budget),
+      entries: l.entries.map(e => ({
+        ...common(e), itemId: id(e.itemId), quantity: num(e.quantity),
+        boughtOn: /^\d{4}-\d{2}-\d{2}$/.test(e.boughtOn) ? e.boughtOn : null
+      }))
+    }))
+  };
+}
+
+async function restoreBackup(file) {
+  try {
+    const restored = cleanData(JSON.parse(await file.text()));
+    if (!confirm('Replace your current data with this backup?')) return;
+    data = restored;
+    save();
+    alert('Backup restored');
+  } catch (err) {
+    alert('This is not a valid backup file');
+  }
+  render();
+}
+
+app.addEventListener('change', e => {
+  if (e.target.id === 'restore') return restoreBackup(e.target.files[0]);
+  const { edit, id } = e.target.dataset;
+  if (!edit) return;
+  const entry = data.lists.find(l => l.id === openId).entries.find(x => x.id === id);
+
+  if (edit === 'bought') {
+    // local date, so the monthly report is right in India
+    entry.boughtOn = e.target.checked ? new Date().toLocaleDateString('en-CA') : null;
+  } else {
+    const value = Number(e.target.value);
+    if (e.target.value !== '' && (edit === 'quantity' ? value > 0 : value >= 0)) entry[edit] = value;
+  }
+  save();
+  render();
+});
+
+function filterItems() {
+  const text = document.getElementById('search').value.toLowerCase();
+  const category = document.getElementById('filter').value;
+  app.querySelectorAll('tr[data-name]').forEach(row => {
+    row.hidden = !row.dataset.name.includes(text) || (category !== '' && row.dataset.category !== category);
+  });
+}
+
+function homeSearch() {
+  const box = document.getElementById('homeSearchResults');
+  const text = document.getElementById('homeSearch').value.trim().toLowerCase();
+  if (!text) { box.innerHTML = ''; return; }
+  const items = data.items.filter(i => i.name.toLowerCase().includes(text)).slice(0, 6);
+  const lists = data.lists.filter(l => l.title.toLowerCase().includes(text)).slice(0, 6);
+  if (!items.length && !lists.length) { box.innerHTML = '<p class="muted">No matches.</p>'; return; }
+  box.innerHTML =
+    (lists.length ? `<p class="muted">Lists</p>` + lists.map(l => `<p><button class="plain" data-act="open" data-id="${l.id}">Open</button> ${esc(l.title)} · <b>${rupees(total(l.entries))}</b></p>`).join('') : '') +
+    (items.length ? `<p class="muted">Items</p>` + items.map(i => `<p><button class="plain" data-act="gotoItem" data-id="${i.id}">Edit</button> ${esc(i.name)} · <span class="muted">${catIcon(i.category)} ${i.category}</span> · <b>${rupees(i.price)}/${i.unit}</b></p>`).join('') : '');
+}
+
+app.addEventListener('input', e => {
+  if (e.target.id === 'search' || e.target.id === 'filter') filterItems();
+  if (e.target.id === 'homeSearch') homeSearch();
+});
+
+// --- Local multi-account + PIN gate (stored only in this browser; there is no server) ---
+const ACCOUNTS_KEY = 'smartGroceryAccounts';
+const PROFILE_COLORS = ['#2f9e52', '#3b82c4', '#c0392b', '#9b59b6', '#b8860b', '#e0572b', '#546e7a'];
+let authed = false;
+let currentAccountId = null;
+let pendingAccount = null;
+
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function getAccounts() { try { return JSON.parse(localStorage.getItem(ACCOUNTS_KEY)) || []; } catch (e) { return []; } }
+function setAccounts(list) { try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list)); } catch (e) {} }
+function dataKeyFor(id) { return `smartGrocery:${id}`; }
+function loadDataFor(id) {
+  let d; try { d = JSON.parse(localStorage.getItem(dataKeyFor(id))); } catch (e) {}
+  data = d || sampleData();
+}
+function profileColor(name) { return PROFILE_COLORS[(name.charCodeAt(0) || 0) % PROFILE_COLORS.length]; }
+
+// One-time migration from the earlier single-account version, so nobody's login or data is lost
+(function migrateLegacyAuth() {
+  let legacy; try { legacy = JSON.parse(localStorage.getItem('smartGroceryAuth')); } catch (e) {}
+  if (legacy && legacy.name && legacy.hash && !getAccounts().length) {
+    const id = uid();
+    setAccounts([{ id, name: legacy.name, hash: legacy.hash }]);
+    try { const old = localStorage.getItem(KEY); if (old) localStorage.setItem(dataKeyFor(id), old); } catch (e) {}
+  }
+  try { localStorage.removeItem('smartGroceryAuth'); } catch (e) {}
+})();
+
+function authCardWrap(inner, wide) {
+  return `<div class="auth-card${wide ? ' auth-card-wide' : ''}">
+    <span class="logo-mark" aria-hidden="true" style="display:inline-flex;width:46px;height:46px;border-radius:12px;margin-bottom:10px;">
+      <svg viewBox="0 0 48 48" width="30" height="30" fill="none">
+        <path d="M24 4c3 3 3.5 6 2.5 9" stroke="#8fe3ae" stroke-width="3" stroke-linecap="round"/>
+        <path d="M10 18h28l-3 22a3 3 0 0 1-3 2.5H16a3 3 0 0 1-3-2.5L10 18Z" fill="#1f7a4d"/>
+        <path d="M10 18h28l-1 6H11l-1-6Z" fill="#259461"/>
+        <circle cx="20" cy="18" r="2.4" fill="#0f3d27"/>
+        <circle cx="28" cy="18" r="2.4" fill="#0f3d27"/>
+      </svg>
+    </span>
+    ${inner}
+  </div>`;
+}
+function renderPicker() {
+  const accounts = getAccounts();
+  document.getElementById('authScreen').innerHTML = authCardWrap(`
+    <h2>Who's shopping?</h2>
+    <p class="muted">Choose a profile to continue.</p>
+    <div class="profile-grid">
+      ${accounts.map(a => `<button class="profile-btn" data-act="chooseAccount" data-id="${a.id}">
+        <span class="avatar" style="width:44px;height:44px;font-size:1.05rem;background:${profileColor(a.name)}">${esc(a.name[0].toUpperCase())}</span>
+        <span>${esc(a.name)}</span>
+      </button>`).join('')}
+      <button class="profile-btn profile-add" data-act="addAccount">
+        <span class="avatar" style="width:44px;height:44px;font-size:1.3rem;background:var(--border);color:var(--text-muted)">+</span>
+        <span>Add account</span>
+      </button>
+    </div>`, true);
+}
+function renderSignup(error) {
+  const accounts = getAccounts();
+  document.getElementById('authScreen').innerHTML = authCardWrap(`
+    <h2>Create your account</h2>
+    <p class="muted">Set a name and a PIN to lock this profile to your browser.</p>
+    <form data-form="signup">
+      <input name="name" placeholder="Your name" maxlength="30" required autocomplete="off">
+      <input name="pin" type="password" inputmode="numeric" pattern="[0-9]*" placeholder="Create PIN (4–6 digits)" minlength="4" maxlength="6" required>
+      <input name="pin2" type="password" inputmode="numeric" pattern="[0-9]*" placeholder="Confirm PIN" minlength="4" maxlength="6" required>
+      <button type="submit">Create account</button>
+      <p class="auth-error">${error || ''}</p>
+    </form>
+    ${accounts.length ? `<button class="auth-reset" data-act="backToPicker">← Back to profiles</button>` : ''}`);
+}
+function renderLogin(account, error) {
+  pendingAccount = account;
+  const accounts = getAccounts();
+  document.getElementById('authScreen').innerHTML = authCardWrap(`
+    <h2>Welcome back, ${esc(account.name)}</h2>
+    <p class="muted">Enter your PIN to unlock your lists.</p>
+    <form data-form="login">
+      <input name="pin" type="password" inputmode="numeric" pattern="[0-9]*" placeholder="PIN" minlength="4" maxlength="6" required autofocus>
+      <button type="submit">Unlock</button>
+      <p class="auth-error">${error || ''}</p>
+    </form>
+    <button class="auth-reset" data-act="resetAccount">Forgot your PIN? Reset this profile</button>
+    ${accounts.length > 1 ? `<button class="auth-reset" data-act="backToPicker">← Back to profiles</button>` : ''}`);
+}
+function showApp() {
+  authed = true;
+  document.getElementById('authScreen').style.display = 'none';
+  document.getElementById('siteWrap').style.display = 'block';
+  const acc = getAccounts().find(a => a.id === currentAccountId);
+  const sub = document.getElementById('brandSub');
+  if (sub && acc?.name) sub.textContent = `Hi, ${acc.name}`;
+  page = 'home'; openId = null; editId = null;
+  render();
+}
+function showAuth() {
+  authed = false;
+  document.getElementById('siteWrap').style.display = 'none';
+  document.getElementById('authScreen').style.display = 'flex';
+  const accounts = getAccounts();
+  if (!accounts.length) renderSignup();
+  else if (accounts.length === 1) renderLogin(accounts[0]);
+  else renderPicker();
+}
+document.getElementById('authScreen').addEventListener('submit', async e => {
+  e.preventDefault();
+  const type = e.target.dataset.form;
+  const f = Object.fromEntries(new FormData(e.target));
+  if (type === 'signup') {
+    const name = (f.name || '').trim();
+    if (!name) return renderSignup('Please enter your name.');
+    if (!/^\d{4,6}$/.test(f.pin || '')) return renderSignup('PIN must be 4–6 digits.');
+    if (f.pin !== f.pin2) return renderSignup('PINs do not match.');
+    const accounts = getAccounts();
+    if (accounts.some(a => a.name.toLowerCase() === name.toLowerCase())) return renderSignup('That name is already taken on this device.');
+    const hash = await sha256Hex(f.pin);
+    const id = uid();
+    accounts.push({ id, name, hash });
+    setAccounts(accounts);
+    currentAccountId = id;
+    loadDataFor(id);
+    showApp();
+  }
+  if (type === 'login') {
+    const hash = await sha256Hex(f.pin || '');
+    if (hash === pendingAccount.hash) {
+      currentAccountId = pendingAccount.id;
+      loadDataFor(currentAccountId);
+      showApp();
+    } else renderLogin(pendingAccount, 'Incorrect PIN, try again.');
+  }
+});
+document.getElementById('authScreen').addEventListener('click', e => {
+  const act = e.target.dataset.act;
+  if (act === 'chooseAccount') {
+    const acc = getAccounts().find(a => a.id === e.target.dataset.id);
+    if (acc) renderLogin(acc);
+  }
+  if (act === 'addAccount') renderSignup();
+  if (act === 'backToPicker') { const accounts = getAccounts(); accounts.length > 1 ? renderPicker() : renderSignup(); }
+  if (act === 'resetAccount' && pendingAccount && confirm(`Remove "${pendingAccount.name}"'s profile from this device? Their lists and items will also be deleted.`)) {
+    setAccounts(getAccounts().filter(a => a.id !== pendingAccount.id));
+    try { localStorage.removeItem(dataKeyFor(pendingAccount.id)); } catch (err) {}
+    pendingAccount = null;
+    showAuth();
+  }
+});
+document.getElementById('logoutBtn').addEventListener('click', showAuth);
+
+showAuth();
+</script>
+</body>
+</html>
